@@ -1,0 +1,97 @@
+<a class="skip-link" href="#main-content">Saltar al contenido</a>
+<header class="site-header">
+  <div class="container">
+    <div class="header-inner">
+      <a class="brand" routerLink="/" aria-label="Foro Nexo, inicio"
+        ><img src="brand.svg" alt="" width="44" height="44" />
+        <div>
+          <div class="brand-name">nexo<span style="color: var(--clay)">.</span></div>
+          <div class="brand-caption">Un lugar para conversar</div>
+        </div></a
+      >
+      <nav class="desktop-nav" aria-label="Navegación principal">
+        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+          >Conversaciones</a
+        >
+        @if (store.currentUser()?.role === 'ADMINISTRADOR') {
+          <a routerLink="/moderacion" routerLinkActive="active">Moderación</a
+          ><a routerLink="/usuarios" routerLinkActive="active">Usuarios</a>
+        }
+        @if (store.currentUser(); as user) {
+          <a routerLink="/perfil" routerLinkActive="active"
+            >{{ user.name.split(' ')[0].slice(0, 16) }} · Mi perfil</a
+          ><button class="btn btn-light btn-sm" (click)="logout()" [disabled]="store.busy()">
+            Salir
+          </button>
+        } @else {
+          <a routerLink="/login">Iniciar sesión</a
+          ><a routerLink="/registro" class="btn btn-primary">Ser parte de Nexo</a>
+        }
+      </nav>
+      <button
+        class="btn btn-light btn-sm menu-toggle"
+        type="button"
+        aria-controls="mobile-nav"
+        [attr.aria-expanded]="menu()"
+        (click)="menu.set(!menu())"
+      >
+        {{ menu() ? 'Cerrar ✕' : 'Menú ☰' }}
+      </button>
+    </div>
+    @if (menu()) {
+      <nav id="mobile-nav" class="mobile-nav" aria-label="Navegación móvil">
+        <a routerLink="/">Conversaciones</a>
+        @if (store.currentUser()?.role === 'ADMINISTRADOR') {
+          <a routerLink="/moderacion">Moderación</a><a routerLink="/usuarios">Usuarios</a>
+        }
+        @if (store.currentUser()) {
+          <a routerLink="/perfil">Mi perfil</a
+          ><button class="btn btn-light btn-sm" (click)="logout()" [disabled]="store.busy()">
+            Cerrar sesión
+          </button>
+        } @else {
+          <a routerLink="/login">Iniciar sesión</a><a routerLink="/registro">Crear cuenta</a>
+        }
+      </nav>
+    }
+  </div>
+</header>
+<main id="main-content" class="container" tabindex="-1" style="outline: none">
+  @if (store.notice(); as notice) {
+    <div
+      class="notice"
+      [class.error]="notice.error"
+      [class.success]="!notice.error"
+      [attr.role]="notice.error ? 'alert' : 'status'"
+    >
+      <span>{{ notice.error ? '⚠ ' : '✓ ' }}{{ notice.text }}</span
+      ><button
+        class="notice-close"
+        type="button"
+        aria-label="Cerrar mensaje"
+        (click)="store.notice.set(null)"
+      >
+        ×
+      </button>
+    </div>
+  }
+  @if (store.ready()) {
+    <router-outlet />
+  } @else {
+    <section class="empty-state mt-5">
+      <h1 class="h2">No pudimos abrir el foro</h1>
+      <p>
+        Revisa el mensaje anterior y permite el almacenamiento local. Abre la aplicación en
+        localhost o HTTPS.
+      </p>
+    </section>
+  }
+</main>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <span><strong>nexo.</strong> Ideas que nos encuentran.</span
+    ><span>Respeto, curiosidad y comunidad.</span
+    ><span>Demostración académica · Datos locales</span>
+  </div>
+</footer>
+<app-confirm-dialog />

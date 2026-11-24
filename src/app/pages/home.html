@@ -1,0 +1,119 @@
+<section class="hero">
+  <div class="row align-items-center g-4">
+    <div class="col-md-8">
+      <span class="eyebrow">Un espacio para conectar</span>
+      <h1>Las buenas ideas<br />empiezan conversando.</h1>
+      <p>
+        Comparte lo que sabes. Pregunta lo que te mueve.<br />Encuentra tu próxima conversación en
+        Nexo.
+      </p>
+      <div class="actions mt-4">
+        <a routerLink="/publicar" class="btn btn-primary">＋ Iniciar una conversación</a
+        ><span class="small-note">Cinco categorías. Muchas perspectivas.</span>
+      </div>
+    </div>
+    <div class="col-md-4 hero-art" aria-hidden="true">
+      <div class="orbit"><img src="brand.svg" alt="" /></div>
+      <span class="art-note">Ideas que nos encuentran.</span>
+    </div>
+  </div>
+</section>
+<div class="row g-4">
+  <aside class="col-md-3">
+    <div class="sidebar-sticky">
+      <h2 class="sidebar-title">Explora la comunidad</h2>
+      <nav class="category-list" aria-label="Categorías">
+        <button
+          class="category-button"
+          [class.selected]="categoryId() === 0"
+          [attr.aria-pressed]="categoryId() === 0"
+          (click)="categoryId.set(0)"
+        >
+          <span class="category-icon" aria-hidden="true">✧</span> Todas las conversaciones
+          <span class="category-count">{{ engine.visibleTopics().length }}</span>
+        </button>
+        @for (c of engine.state.categories; track c.id) {
+          <button
+            class="category-button"
+            [class.selected]="categoryId() === c.id"
+            [attr.aria-pressed]="categoryId() === c.id"
+            (click)="categoryId.set(c.id)"
+          >
+            <span class="category-icon" aria-hidden="true">{{ c.icon }}</span>{{ c.name
+            }}<span class="category-count">{{ categoryCount(c.id) }}</span>
+          </button>
+        }
+      </nav>
+      <div class="community-note">
+        <span class="eyebrow">Nuestra forma de estar</span>
+        <h3>Distintas miradas.<br />Un mismo respeto.</h3>
+        <p>Escuchamos con curiosidad, compartimos con generosidad y cuidamos las conversaciones.</p>
+      </div>
+    </div>
+  </aside>
+  <section class="col-md-9" aria-labelledby="topics-heading">
+    <div class="section-heading">
+      <div>
+        <h2 id="topics-heading">
+          {{ categoryId() ? engine.category(categoryId())?.name : 'Conversaciones recientes' }}
+        </h2>
+        <span class="small-note">{{
+          categoryId()
+            ? engine.category(categoryId())?.description
+            : 'Lo que está compartiendo nuestra comunidad'
+        }}</span>
+      </div>
+      <span class="tag">{{ topics().length }} temas</span>
+    </div>
+    <form class="search-bar" (submit)="$event.preventDefault()">
+      <label class="visually-hidden" for="search">Buscar temas por título o contenido</label
+      ><input
+        id="search"
+        class="form-control"
+        type="search"
+        placeholder="Busca una idea, una pregunta, una conversación…"
+        [ngModel]="query()"
+        (ngModelChange)="query.set($event)"
+        name="search"
+        maxlength="150"
+      /><button class="btn btn-light" type="submit">Buscar</button>
+    </form>
+    <div aria-live="polite" class="visually-hidden">
+      {{ topics().length }} conversaciones encontradas
+    </div>
+    @for (topic of topics(); track topic.id) {
+      <article class="topic-card">
+        <span class="avatar" aria-hidden="true">{{
+          initials(engine.authorName(topic.authorId))
+        }}</span>
+        <div class="topic-body">
+          <div class="topic-meta">
+            <span class="tag">{{ engine.category(topic.categoryId)?.name }}</span><span>{{
+              topic.createdAt | date: 'dd MMM yyyy'
+            }}</span
+            ><span class="reply-count">↳ {{ engine.commentsFor(topic.id).length }} respuestas</span>
+          </div>
+          <h3 class="topic-title">
+            <a [routerLink]="['/temas', topic.id]">{{ topic.title }}</a>
+          </h3>
+          <p class="excerpt mb-0">{{ topic.content }}</p>
+          <div class="author-line">
+            Por <strong>{{ engine.authorName(topic.authorId) }}</strong>
+            @if (topic.updatedAt) {
+              · editado
+            }
+          </div>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state">
+        <span class="empty-symbol" aria-hidden="true">⌕</span>
+        <h3>Aquí puede empezar algo bueno</h3>
+        <p>No encontramos conversaciones con esos filtros.</p>
+        <button class="btn btn-light" (click)="query.set(''); categoryId.set(0)">
+          Ver todas las conversaciones
+        </button>
+      </div>
+    }
+  </section>
+</div>

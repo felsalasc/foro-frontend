@@ -1,0 +1,72 @@
+<div class="page-intro">
+  <a routerLink="/" class="back-link">← Volver a las conversaciones</a
+  ><span class="eyebrow">Tu voz también cuenta</span>
+  <h1>{{ id ? 'Una idea puede seguir creciendo.' : '¿De qué conversamos hoy?' }}</h1>
+  <p>Una buena pregunta puede ser el inicio de algo grande.</p>
+</div>
+@if (allowed) {
+  <div class="row g-4">
+    <section class="col-lg-8">
+      <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field-group">
+          <label for="topic-title" class="form-label">Título de la conversación</label
+          ><input
+            id="topic-title"
+            class="form-control"
+            formControlName="title"
+            minlength="5"
+            maxlength="150"
+            required
+            placeholder="Una pregunta clara invita a participar"
+          /><app-field-errors [control]="form.controls.title" />
+        </div>
+        <div class="field-group">
+          <label for="topic-category" class="form-label">Categoría</label
+          ><select id="topic-category" class="form-select" formControlName="categoryId" required>
+            <option [ngValue]="0" disabled>Elige dónde compartir tu idea</option>
+            @for (c of store.engine.state.categories; track c.id) {
+              <option [ngValue]="c.id">{{ c.name }}</option>
+            }</select
+          ><app-field-errors [control]="form.controls.categoryId" />
+        </div>
+        <div class="field-group">
+          <label for="topic-content" class="form-label">Cuéntanos un poco más</label
+          ><textarea
+            id="topic-content"
+            class="form-control"
+            rows="9"
+            formControlName="content"
+            minlength="10"
+            maxlength="10000"
+            required
+            placeholder="Comparte el contexto, tu experiencia o lo que te gustaría descubrir…"
+          ></textarea
+          ><app-field-errors [control]="form.controls.content" />
+          <p class="char-count">{{ form.controls.content.value.length }} / 10000</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+            {{
+              store.busy() ? 'Guardando…' : id ? 'Guardar cambios' : 'Publicar conversación'
+            }}</button><a class="btn btn-light" routerLink="/">Cancelar</a>
+        </div>
+      </form>
+    </section>
+    <aside class="col-lg-4">
+      <div class="community-note mt-0 d-block">
+        <span class="eyebrow">Antes de publicar</span>
+        <h3>Una conversación<br />se construye entre todos.</h3>
+        <p>
+          Elige un título descriptivo, comparte tu perspectiva y deja espacio para otras miradas. No
+          publiques datos personales de terceros.
+        </p>
+      </div>
+    </aside>
+  </div>
+} @else {
+  <div class="empty-state">
+    <h2>No puedes editar esta conversación</h2>
+    <p>Solo su autor puede editar un tema disponible.</p>
+    <a routerLink="/" class="btn btn-primary">Volver al inicio</a>
+  </div>
+}

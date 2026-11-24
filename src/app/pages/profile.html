@@ -1,0 +1,108 @@
+<div class="page-intro">
+  <span class="eyebrow">Tu espacio en Nexo</span>
+  <h1>Una comunidad empieza contigo.</h1>
+  <p>Actualiza tus datos y cuida el acceso a tu cuenta.</p>
+</div>
+<div class="row g-4">
+  <section class="col-lg-6">
+    <div class="panel">
+      <div class="section-heading">
+        <h2>Mi perfil</h2>
+        <span class="badge-role">{{
+          store.currentUser()?.role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'
+        }}</span>
+      </div>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="field-group">
+          <label class="form-label" for="profile-name">Nombre</label
+          ><input
+            class="form-control"
+            id="profile-name"
+            formControlName="name"
+            autocomplete="name"
+            required
+            minlength="2"
+            maxlength="100"
+          /><app-field-errors [control]="form.controls.name" />
+        </div>
+        <div class="field-group">
+          <label class="form-label" for="profile-email">Correo electrónico</label
+          ><input
+            class="form-control"
+            type="email"
+            id="profile-email"
+            formControlName="email"
+            autocomplete="email"
+            required
+            maxlength="254"
+          /><app-field-errors [control]="form.controls.email" />
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+          Guardar perfil
+        </button>
+      </form>
+    </div>
+    <div class="panel mt-4">
+      <h3>Dar de baja mi cuenta</h3>
+      <p class="small-note">
+        La cuenta dejará de estar activa. Tus publicaciones se conservarán para mantener las
+        conversaciones.
+      </p>
+      <button class="btn btn-light btn-sm" (click)="deactivate()" [disabled]="store.busy()">
+        Dar de baja mi cuenta
+      </button>
+    </div>
+  </section>
+  <section class="col-lg-6">
+    <div class="panel">
+      <h2 class="mb-4">Cambiar contraseña</h2>
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+        <div class="field-group">
+          <label for="current-password" class="form-label">Contraseña actual</label
+          ><input
+            id="current-password"
+            class="form-control"
+            type="password"
+            formControlName="current"
+            required
+            autocomplete="current-password"
+            maxlength="64"
+          /><app-field-errors [control]="passwordForm.controls.current" />
+        </div>
+        <div class="field-group">
+          <label for="new-password" class="form-label">Nueva contraseña</label
+          ><input
+            id="new-password"
+            class="form-control"
+            type="password"
+            formControlName="password"
+            required
+            minlength="8"
+            maxlength="64"
+            autocomplete="new-password"
+          /><app-field-errors [control]="passwordForm.controls.password" /><app-password-rules
+            [value]="passwordForm.controls.password.value"
+          />
+        </div>
+        <div class="field-group">
+          <label for="confirm-password" class="form-label">Repite la nueva contraseña</label
+          ><input
+            id="confirm-password"
+            class="form-control"
+            type="password"
+            formControlName="confirm"
+            required
+            maxlength="64"
+            autocomplete="new-password"
+          /><app-field-errors [control]="passwordForm.controls.confirm" />
+          @if (passwordForm.hasError('mismatch') && passwordForm.controls.confirm.touched) {
+            <p class="field-error" role="alert">Las contraseñas deben coincidir.</p>
+          }
+        </div>
+        <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+          Actualizar contraseña
+        </button>
+      </form>
+    </div>
+  </section>
+</div>

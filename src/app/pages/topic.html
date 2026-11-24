@@ -1,0 +1,119 @@
+<div class="page-intro"><a routerLink="/" class="back-link">← Todas las conversaciones</a></div>
+@if (topic; as t) {
+  <article class="panel">
+    <div class="topic-meta mb-3">
+      <span class="tag">{{ engine.category(t.categoryId)?.name }}</span><span>{{
+        t.createdAt | date: 'dd MMM yyyy, HH:mm'
+      }}</span>
+    </div>
+    <h1 class="article-heading">{{ t.title }}</h1>
+    <p class="small-note mt-3">
+      Una conversación de <strong>{{ engine.authorName(t.authorId) }}</strong>
+      @if (t.updatedAt) {
+        · editada el {{ t.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
+      }
+    </p>
+    <div class="topic-content">{{ t.content }}</div>
+    @if (store.currentUser()?.id === t.authorId) {
+      <div class="actions">
+        <a class="btn btn-light btn-sm" [routerLink]="['/temas', t.id, 'editar']">Editar tema</a
+        ><button class="btn btn-light btn-sm" (click)="deleteTopic()" [disabled]="store.busy()">
+          Eliminar tema
+        </button>
+      </div>
+    }
+  </article>
+  <section class="mt-5" aria-labelledby="comments-heading">
+    <div class="section-heading">
+      <h2 id="comments-heading">La conversación continúa</h2>
+      <span class="tag">{{ engine.commentsFor(id).length }} respuestas</span>
+    </div>
+    @for (c of engine.commentsFor(id); track c.id) {
+      <article class="comment">
+        <div class="topic-meta">
+          <strong>{{ engine.authorName(c.authorId) }}</strong><span>{{
+            c.createdAt | date: 'dd MMM yyyy, HH:mm'
+          }}</span>
+          @if (c.updatedAt) {
+            <span>· editado</span>
+          }
+        </div>
+        @if (editing() === c.id) {
+          <form [formGroup]="editForm" (ngSubmit)="saveEdit()" class="mt-3" novalidate>
+            <label [for]="'edit-comment-' + c.id" class="form-label">Editar comentario</label
+            ><textarea
+              [id]="'edit-comment-' + c.id"
+              class="form-control"
+              rows="4"
+              formControlName="content"
+              required
+              maxlength="2000"
+            ></textarea
+            ><app-field-errors [control]="editForm.controls.content" />
+            <div class="actions mt-3">
+              <button type="submit" class="btn btn-primary btn-sm" [disabled]="store.busy()">
+                Guardar cambios</button
+              ><button type="button" class="btn btn-light btn-sm" (click)="editing.set(null)">
+                Cancelar
+              </button>
+            </div>
+          </form>
+        } @else {
+          <p class="comment-content">{{ c.content }}</p>
+          @if (store.currentUser()?.id === c.authorId) {
+            <div class="actions">
+              <button class="btn btn-light btn-sm" (click)="startEdit(c.id, c.content)">
+                Editar</button
+              ><button
+                class="btn btn-light btn-sm"
+                (click)="deleteComment(c.id)"
+                [disabled]="store.busy()"
+              >
+                Eliminar
+              </button>
+            </div>
+          }
+        }
+      </article>
+    } @empty {
+      <div class="empty-state">
+        <h3>Tu mirada puede ser la primera</h3>
+        <p>Comparte una idea y abre la conversación.</p>
+      </div>
+    }
+    @if (store.currentUser()) {
+      <form [formGroup]="form" (ngSubmit)="comment()" class="panel mt-4" novalidate>
+        <label for="comment" class="form-label">¿Qué te gustaría aportar?</label
+        ><textarea
+          id="comment"
+          class="form-control"
+          rows="4"
+          formControlName="content"
+          placeholder="Escribe con curiosidad y respeto…"
+          required
+          maxlength="2000"
+        ></textarea
+        ><app-field-errors [control]="form.controls.content" />
+        <p class="char-count">{{ form.controls.content.value.length }} / 2000</p>
+        <button type="submit" class="btn btn-primary" [disabled]="store.busy()">
+          {{ store.busy() ? 'Guardando…' : 'Publicar comentario' }}
+        </button>
+      </form>
+    } @else {
+      <div class="panel mt-4 text-center">
+        <h3>Hay lugar para tu perspectiva</h3>
+        <p class="small-note">Inicia sesión para responder a esta conversación.</p>
+        <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/temas/' + id }"
+          >Iniciar sesión</a
+        >
+      </div>
+    }
+  </section>
+} @else {
+  <section class="empty-state">
+    <span class="empty-symbol" aria-hidden="true">◌</span>
+    <h1 class="h2">Esta conversación no está disponible</h1>
+    <p>Puede haberse eliminado o estar en revisión.</p>
+    <a routerLink="/" class="btn btn-primary">Explorar otras conversaciones</a>
+  </section>
+}

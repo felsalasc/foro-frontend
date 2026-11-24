@@ -1,0 +1,43 @@
+{
+	admin off
+}
+
+http://127.0.0.1:2016 {
+	respond /healthz "ok" 200
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+	}
+	@usuarios path /api/auth /api/auth/* /api/usuarios /api/usuarios/*
+	@contenido path /api/categorias /api/categorias/* /api/temas /api/temas/* /api/comentarios /api/comentarios/* /api/interno/moderacion /api/interno/moderacion/*
+	@moderacion path /api/moderacion /api/moderacion/*
+	@api path /api /api/*
+	route {
+		handle /healthz {
+			respond "ok" 200
+		}
+		handle @usuarios {
+			reverse_proxy usuarios:8081
+		}
+		handle @contenido {
+			reverse_proxy contenido:8082
+		}
+		handle @moderacion {
+			reverse_proxy moderacion:8083
+		}
+		handle @api {
+			header Content-Type application/problem+json
+			respond `{"title":"Ruta API no encontrada","status":404}` 404
+		}
+		handle {
+			root * /srv
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
