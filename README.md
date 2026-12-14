@@ -1,155 +1,91 @@
 # Foro Nexo
 
-Frontend Angular de la Sumativa 2 de Desarrollo Full Stack III (DSY2205).
-Identidad visual propia inspirada en papel, sepia y terracota. Marca SVG local,
-tipografía editorial y grid Bootstrap de 12 columnas.
+Frontend Angular de DSY2205. Desarrollo en curso para Semana 8, preparado para reutilizarse en la EFT de Semana 9. Estado verificado el 13 de diciembre de 2026.
 
-## Ejecutar en Windows
+Registro, ingreso, perfil, categorías, búsqueda, temas, comentarios, administración y recuperación utilizan las APIs reales. El enlace temporal permite restablecer la contraseña con Oracle; la demostración entrega instrucciones en un buzón privado local. Angular y los tres servicios Java se ejecutan localmente, sin Docker.
 
-Requisitos: Node.js compatible con Angular 21 (se utilizó Node 24.14.1), npm y
-un navegador moderno. Angular CLI se instala dentro del proyecto.
+## Ejecutar localmente
+
+Requisitos usados: Node 24.14.1, Angular 21, Java 17 para Usuarios y dependencias instaladas. Desde este directorio:
 
 ```powershell
-Set-Location 'C:\Users\fasc8\OneDrive\Documentos\DUOC\DESARROLLO DE SOFTWARE III\SEMANA 5\foro-frontend'
 npm.cmd ci
-npm.cmd start
+npm.cmd start -- --host 127.0.0.1
 ```
 
-Abrir `http://localhost:4200`. Si ya están instaladas las dependencias, basta
-`npm.cmd start`. Detener con Ctrl+C. Los microservicios no son necesarios para
-usar este frontend: la evaluación solicita manipular arreglos de Angular y
-permite demostrar frontend y backend por separado.
+Abrir [Foro Nexo local](http://127.0.0.1:4200). El proxy de desarrollo remite las rutas de cuenta a Usuarios en 127.0.0.1:8081. Registro, login y perfil requieren ese servicio.
 
-Versiones resueltas y reproducibles en `package-lock.json`: Angular 21,
-Bootstrap 5.3.9, TypeScript 5.9 y Vitest 4. El Node instalado no cumple el mínimo
-de Angular 22 para la línea Node 24; se conserva Angular 21, todavía soportado.
-Referencias oficiales: [compatibilidad de Angular](https://angular.dev/reference/versions)
-y [distribución de Bootstrap](https://getbootstrap.com/docs/5.3/getting-started/download/).
+Desde la raíz de la asignatura se pueden iniciar ambos procesos en segundo plano:
 
-## Cuentas ficticias de demostración
-
-| Rol           | Correo            | Contraseña     |
-| ------------- | ----------------- | -------------- |
-| Administrador | admin@nexo.test   | Arcilla2026!   |
-| Usuario       | usuario@nexo.test | Comunidad2026! |
-
-Son cuentas exclusivamente locales; no corresponden a Oracle ni a usuarios
-reales. Si editas sus correos o contraseñas, usa los nuevos datos al volver a
-entrar. El registro público siempre crea un usuario sin privilegios de administrador.
-
-## Pantallas y recorrido
-
-| Ruta                | Funcionalidad                                                    |
-| ------------------- | ---------------------------------------------------------------- |
-| `/`                 | Cinco categorías, búsqueda por título/contenido y temas visibles |
-| `/login`            | Acceso local y retorno a la página protegida solicitada          |
-| `/registro`         | Alta con correo único, reglas de contraseña y confirmación       |
-| `/recuperar`        | Solicitud de recuperación simulada con validación de correo      |
-| `/perfil`           | Edición de perfil, cambio de contraseña y baja de cuenta         |
-| `/publicar`         | Crear un tema con título, categoría y contenido                  |
-| `/temas/:id`        | Detalle, comentarios y edición/eliminación por sus autores       |
-| `/temas/:id/editar` | Modificación de un tema propio visible                           |
-| `/moderacion`       | Administración de baneos/restauraciones y sus motivos            |
-| `/usuarios`         | Administración de cuentas, roles y desactivación                 |
-| Cualquier otra      | Página 404 con regreso al inicio                                 |
-
-Las categorías son Tecnología, Educación, Videojuegos, Cultura y Comunidad.
-Hay temas y comentarios de ejemplo en la primera visita.
-
-Recorrido sugerido para demostrar:
-
-1. Explorar inicio, buscar un tema y filtrar categorías.
-2. Mostrar errores del registro y crear una cuenta con datos ficticios.
-3. Iniciar sesión, crear tema, comentar, editar el contenido propio y actualizar
-   el perfil. Comprobar que no hay gestión administrativa en el menú de usuario.
-4. Cerrar sesión y entrar como administrador. Mostrar usuarios y protección del
-   último administrador activo.
-5. Banear un comentario y su tema desde Moderación, indicando motivos. Comprobar
-   que el detalle público no muestra el tema ni permite comentar.
-6. Restaurar primero el tema: el comentario sigue baneado. Restaurar después el
-   comentario y comprobar que conserva su contenido.
-7. Recargar la página para mostrar conservación local del estado.
-8. Mostrar recuperación simulada y las vistas de móvil, tablet y escritorio.
-
-## Patrón y estructura
-
-Se aplica separación de presentación y lógica de negocio mediante un servicio
-de estado inyectable (fachada). Los componentes gestionan formularios y vistas;
-`ForumStore` coordina estado reactivo, carga y notificaciones; `ForumEngine`
-aplica las reglas sobre arreglos tipados y persiste mediante adaptadores.
-
-```text
-src/app/core/
-  models.ts           Contratos de usuarios, temas, comentarios y decisiones
-  forum-engine.ts     Reglas de negocio, permisos y operaciones sobre arreglos
-  forum-store.ts      Fachada inyectable y señales Angular
-  storage.ts          Validación de datos persistidos
-  seed.ts             Datos ficticios de inicio
-  credentials.ts      Derivación de verificadores de contraseña
-  validators.ts       Validadores reutilizados por formularios reactivos
-  guards.ts           Protección de rutas por sesión y rol
-src/app/pages/        Pantallas standalone con carga diferida
-src/app/shared/       Errores, reglas de contraseña y confirmación accesible
-src/styles.css        Paleta, Bootstrap y reglas adaptables
-public/brand.svg      Marca original de conversación
+```powershell
+powershell.exe -NoProfile -File ./EXAMEN/USUARIOS_LOCAL/Iniciar-Usuarios.ps1
+powershell.exe -NoProfile -File ./EXAMEN/USUARIOS_LOCAL/Iniciar-Frontend.ps1
 ```
 
-Los guards controlan navegación y el motor vuelve a comprobar privilegios y
-autoría en cada operación. Banear conserva datos. Banear un tema oculta también
-sus comentarios; restaurarlo no cambia baneos individuales. Se impide borrar
-un tema con comentarios baneados y quitar al último administrador activo.
+Para leer y escribir conversaciones también se deben iniciar Contenido en 8082 y Moderación en 8083. La [guía de la candidata](docs/semana8/README.md) enlaza los tres servicios y su configuración Oracle. Los comandos EXAMEN anteriores corresponden al paquete de la asignatura; al clonar este repositorio por separado, iniciar cada servicio según su README. El perfil backend llamado local usa H2; esta comprobación inicia explícitamente oracle.
 
-## Validaciones y accesibilidad
+## Funciones disponibles en este incremento
 
-- Contraseña de 8–64 caracteres, mayúscula, minúscula, número, símbolo y sin
-  espacios; confirmación coincidente. Cambio exige contraseña actual.
-- Nombre de 2–100; correo válido y único, normalizado sin espacios exteriores.
-- Título de 5–150; contenido de 10–10.000; comentario de 1–2.000; motivo de
-  moderación de 1–500. No se aceptan entradas compuestas solo por espacios.
-- Validación HTML y Angular, mensajes por campo y bloqueo de doble envío.
-- Etiquetas, foco visible, enlace para saltar al contenido, menú móvil con
-  estado anunciado y confirmaciones mediante diálogo nativo con foco contenido.
-- Estados identificados con texto además de color. Datos renderizados mediante
-  interpolación Angular, sin insertar HTML de usuarios.
-- Grid de 12 columnas y estilos previstos para 360, 768 y 1440 px.
+| Ruta | Estado |
+| --- | --- |
+| /registro | POST /api/auth/registro; crea un usuario sin privilegios administrativos |
+| /login | POST /api/auth/login; recibe token y cuenta del servidor |
+| /perfil | GET /api/auth/me; PUT /api/usuarios/{id} para nombre/correo; PUT /api/auth/password con clave vigente y DELETE de la cuenta propia con confirmación |
+| / | Portada anónima; con sesión carga categorías y búsqueda de temas desde Contenido |
+| /temas/:id | Detalle y comentarios reales; permite comentar, editar y eliminar aportes propios |
+| /recuperar | POST /api/auth/recuperacion, admisión 202 genérica y entrega privada local si corresponde |
+| /restablecer | Token de fragmento, nueva clave/confirmación, POST /api/auth/restablecer y 204; no autologin |
+| /publicar y /temas/:id/editar | Creación y edición del tema propio mediante POST/PUT, con autoría validada en servidor |
+| /usuarios | Directorio activo, creación como USUARIO, edición, rol separado y desactivación; requiere ADMINISTRADOR verificado |
+| /moderacion | Aportes visibles y últimas decisiones, baneo/restauración con motivo; requiere ADMINISTRADOR verificado |
 
-## Almacenamiento y alcance
+El cambio personal exige la clave actual; la recuperación valida un enlace temporal/de un solo uso. Ambos aplican reglas de nuevas claves coherentes con registro y revocan tokens anteriores. La baja conserva aportes y cierra sesión. El token de recuperación no se guarda en storage y se elimina de la barra tras capturarlo; otra navegación de fragmento reemplaza el estado sin mezclar respuestas pendientes. La promoción a administrador y la protección del último administrador conservan pruebas con fixtures; no se ampliaron privilegios reales.
 
-Las listas de Angular se mantienen en memoria y se guardan como
-`nexo.forum.v1` en localStorage; la sesión, en `nexo.session.v1` en sessionStorage.
-Cada origen/navegador tiene una demostración independiente. Para probar
-conservación, usa siempre el mismo origen: localhost y 127.0.0.1 no comparten
-almacenamiento. Cerrar la pestaña termina la sesión; recargar conserva los datos.
+La identidad API no se mezcla con los usuarios de demostración aunque coincidan sus IDs. El servidor determina el rol y los permisos de sus endpoints. La sesión guarda únicamente token y vencimiento bajo nexo.api-session.v1 en sessionStorage; al recargar, consulta /me. Un token vencido o rechazado elimina la identidad. Logout impide que una respuesta pendiente restaure la cuenta.
 
-Las contraseñas se verifican mediante PBKDF2/SHA-256 con sal aleatoria por
-cuenta, no se guardan en texto plano. Esto sigue siendo un prototipo educativo:
-el usuario controla el almacenamiento del navegador y puede alterarlo. No usar
-datos ni contraseñas reales. Para producción, la identidad debe validarse en el
-backend. Web Crypto exige localhost o HTTPS.
+Las pantallas ya no usan ForumEngine ni datos de demostración. El motor anterior conserva sus pruebas de dominio y su código histórico. No se borran ni se utilizan los datos antiguos del navegador para autenticar o escribir.
 
-La recuperación es simulada: valida el formulario y muestra una respuesta
-genérica, pero no envía email ni restablece claves. La baja desactiva la cuenta y
-conserva sus aportes. No hay pagos, servicios externos de correo ni dependencia
-de Oracle en el frontend.
+Los formularios siguen los DTO Java actuales: nombre 1–100 y título 1–200 después de recortar espacios; tema no blanco hasta 10000 caracteres y comentario no blanco hasta 2000 sin recortar. El editor de tema bloquea sus campos durante el guardado. Respuestas y confirmaciones de una página abandonada no redirigen ni actúan sobre otro contexto, y los comentarios conservan los borradores escritos durante una solicitud.
 
-Datos inválidos o sin esquema compatible vuelven a cargar la semilla. Ante un
-fallo de escritura, el cambio se rechaza y se informa; no se anuncia como guardado.
-Los cambios de otras pestañas se actualizan mediante eventos de almacenamiento.
-El motor relee los datos antes de autorizar escrituras: una pestaña antigua no
-puede reactivar una cuenta ni sobrescribir un baneo con su copia anterior.
-El almacenamiento local no ofrece transacciones distribuidas entre ventanas;
-para la demostración usa una pestaña y cambia de rol mediante cerrar/iniciar sesión.
+ContentApi valida y adapta los DTO. ContentStore usa categorías, temas y comentarios del servidor, maneja carga/error/reintento y descarta respuestas antiguas al cambiar filtros, ruta o sesión. No se envían autorId, rol ni fechas en los cuerpos de escritura. El backend determina al autor y comprueba sus permisos. Cada petición paralela maneja su propio 401.
 
-## Comprobaciones
+Las categorías se leen de Oracle: se encontraron 18 existentes, incluidas Programación, Bases de datos, Tecnología, Videojuegos y Consultas académicas. No se renombraron ni se borraron categorías. Los autores se muestran como Tú o Miembro #ID porque el contrato actual no ofrece nombres públicos; no se consultan datos privados del directorio ni se inventan nombres.
+
+## Pruebas y cobertura
 
 ```powershell
 npm.cmd test -- --watch=false
+npm.cmd run test:coverage
 npm.cmd run build
 ```
 
-Las pruebas ejercitan dominio, persistencia, validadores y recorridos de rutas
-y formularios Angular. El resultado de producción queda en
-`dist/foro-frontend/browser`. Debe servirse mediante HTTP con fallback a
-`index.html` para las rutas Angular; abrir el archivo directamente no basta.
+Última verificación: **279 pruebas aprobadas en 15 archivos**, 293 pruebas backend y build de producción correcto. Se prueban contratos HTTP, sesión, datos remotos, carreras, formularios, navegación, errores, autoría, administración, operaciones personales y recuperación. HttpTestingController simula solo la frontera HTTP; Maven utiliza H2 y dobles. La validación general añadió 15 regresiones y 58 controles con Oracle real, más ingreso, perfil, errores, publicación, edición, búsqueda, recarga y permisos desde la interfaz. La administración positiva Oracle conserva la evidencia histórica de 4c; esta etapa no repitió sus escrituras.
 
-Despliegue publico: https://foro-nexo.146-181-53-253.sslip.io. Docker Compose e instrucciones completas: https://github.com/felsalasc/foro-despliegue. Angular funciona con datos locales, independiente de las cuentas del backend. El ZIP y la grabacion son entregables separados.
+La recuperación conserva su comprobación Oracle de enlace persistido, restablecimiento 204, credenciales antiguas 401 y uso único tras reinicios. Su formulario completo de nueva clave se prueba con frontera HTTP y el cambio real por API, sin afirmar un cambio manual completado en navegador.
+
+Vitest y @vitest/coverage-v8 están fijados en 4.1.12. Se conserva Vitest conforme a la autorización del profesor informada por el estudiante.
+
+La medición incluye todas las fuentes src/**/*.ts, excluyendo únicamente pruebas y auxiliares internos del ejecutor. Las fuentes pendientes siguen contándose. No se han añadido exclusiones para aumentar la cobertura.
+
+| Medición actual | Resultado |
+| --- | --- |
+| Vitest: líneas | 92,85% |
+| Vitest: instrucciones / funciones / ramas | 90,88% / 92,14% / 86,39% |
+| SonarQube: cobertura global | **89,9%**, Quality Gate OK |
+| SonarQube: líneas / condiciones | 93,1% / 86,4% |
+
+**La versión integrada actual supera el mínimo de 80%.** Las mediciones anteriores de 81,7% (prototipo) y 75,5% (solo cuenta API) son históricas. El cumplimiento de cobertura no acredita por sí solo la entrega completa; se repetirá al modificar los recorridos pendientes.
+
+Informes regenerables en coverage/foro-frontend: index.html, lcov.info y coverage-summary.json. Están excluidos de Git. SonarQube importa LCOV con sonar-project.properties.
+
+El comando npm.cmd run sonar:local fija web y API del escáner en 127.0.0.1:9000. El servidor y SONAR_TOKEN deben estar configurados; la [guía de la candidata](docs/semana8/README.md#sonarqube-local) explica el alcance. [Panel local](http://127.0.0.1:9000/dashboard?id=foro-nexo-frontend). Un Quality Gate OK no sustituye el umbral de cobertura de la pauta.
+
+## Estructura y siguiente incremento
+
+AccountApi adapta Usuarios y AccountStore gestiona la cuenta remota. ContentApi/ContentStore gestionan datos de Contenido. ForumStore conserva notificaciones y las fuentes anteriores no utilizadas por los recorridos remotos. Las páginas usan formularios reactivos, validadores compartidos y mensajes por campo. El proxy evita configurar URLs de backend en los formularios.
+
+Siguiente acción: revisar pantallas a 360, 768 y 1440 px. La validación general funcional está completa; ver [versión candidata y comprobaciones](docs/semana8/README.md) y [resumen de evidencia](docs/semana8/VERIFICACION.json). La documentación detallada EXAMEN se conserva en el espacio de la asignatura para el paquete final. El buzón local no envía correo por Internet ni se publica; la futura ejecución pública de Semana 9 necesita entrega para destinatarios remotos. La entrega y video de Semana 8 siguen pendientes.
+
+El build actual genera 551,13 kB iniciales: advierte 1,13 kB sobre el presupuesto orientativo 550 kB, dentro del límite de error 1 MB. Queda registrado para la revisión de rendimiento, sin elevar presupuestos para ocultarlo.
+
+La candidata se identifica con la etiqueta Git `semana8-2026-12-13-rc1`. Su [guía](docs/semana8/README.md) identifica los seis repositorios que la componen. El despliegue de la aplicación en nube queda para Semana 9.

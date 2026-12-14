@@ -3,6 +3,7 @@ import { Credential } from './models';
 export function passwordProblems(value: string): string[] {
   const errors: string[] = [];
   if (value.length < 8 || value.length > 64) errors.push('Entre 8 y 64 caracteres');
+  if (new TextEncoder().encode(value).length > 72) errors.push('Hasta 72 bytes UTF-8');
   if (!/[A-ZÁÉÍÓÚÑ]/.test(value)) errors.push('Una mayúscula');
   if (!/[a-záéíóúñ]/.test(value)) errors.push('Una minúscula');
   if (!/\d/.test(value)) errors.push('Un número');

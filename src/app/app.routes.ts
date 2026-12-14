@@ -26,6 +26,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth').then((m) => m.Auth),
   },
   {
+    path: 'restablecer',
+    title: 'Restablecer contraseña · Foro Nexo',
+    loadComponent: () => import('./pages/reset-password').then((m) => m.ResetPassword),
+  },
+  {
     path: 'perfil',
     title: 'Mi perfil · Foro Nexo',
     canActivate: [authGuard],
@@ -46,6 +51,7 @@ export const routes: Routes = [
   {
     path: 'temas/:id',
     title: 'Conversación · Foro Nexo',
+    canActivate: [authGuard],
     loadComponent: () => import('./pages/topic').then((m) => m.TopicPage),
   },
   {

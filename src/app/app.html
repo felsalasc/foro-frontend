@@ -13,11 +13,11 @@
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
           >Conversaciones</a
         >
-        @if (store.currentUser()?.role === 'ADMINISTRADOR') {
+        @if (account.currentUser()?.role === 'ADMINISTRADOR') {
           <a routerLink="/moderacion" routerLinkActive="active">Moderación</a
           ><a routerLink="/usuarios" routerLinkActive="active">Usuarios</a>
         }
-        @if (store.currentUser(); as user) {
+        @if (account.currentUser(); as user) {
           <a routerLink="/perfil" routerLinkActive="active"
             >{{ user.name.split(' ')[0].slice(0, 16) }} · Mi perfil</a
           ><button class="btn btn-light btn-sm" (click)="logout()" [disabled]="store.busy()">
@@ -41,10 +41,10 @@
     @if (menu()) {
       <nav id="mobile-nav" class="mobile-nav" aria-label="Navegación móvil">
         <a routerLink="/">Conversaciones</a>
-        @if (store.currentUser()?.role === 'ADMINISTRADOR') {
+        @if (account.currentUser()?.role === 'ADMINISTRADOR') {
           <a routerLink="/moderacion">Moderación</a><a routerLink="/usuarios">Usuarios</a>
         }
-        @if (store.currentUser()) {
+        @if (account.currentUser()) {
           <a routerLink="/perfil">Mi perfil</a
           ><button class="btn btn-light btn-sm" (click)="logout()" [disabled]="store.busy()">
             Cerrar sesión
@@ -80,18 +80,14 @@
   } @else {
     <section class="empty-state mt-5">
       <h1 class="h2">No pudimos abrir el foro</h1>
-      <p>
-        Revisa el mensaje anterior y permite el almacenamiento local. Abre la aplicación en
-        localhost o HTTPS.
-      </p>
+      <p>Revisa el mensaje anterior y vuelve a cargar la página.</p>
     </section>
   }
 </main>
 <footer class="site-footer">
   <div class="container footer-inner">
     <span><strong>nexo.</strong> Ideas que nos encuentran.</span
-    ><span>Respeto, curiosidad y comunidad.</span
-    ><span>Demostración académica · Datos locales</span>
+    ><span>Respeto, curiosidad y comunidad.</span><span>Comunidad Foro Nexo</span>
   </div>
 </footer>
 <app-confirm-dialog />

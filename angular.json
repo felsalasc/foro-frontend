@@ -52,6 +52,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": { "proxyConfig": "proxy.conf.json" },
           "configurations": {
             "production": {
               "buildTarget": "foro-frontend:build:production"
@@ -63,7 +64,12 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageInclude": ["src/**/*.ts"],
+            "coverageExclude": ["**/*.spec.ts"],
+            "coverageReporters": ["text", "html", "lcovonly", "json-summary"]
+          }
         }
       }
     }

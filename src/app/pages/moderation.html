@@ -1,102 +1,203 @@
 <div class="page-intro">
   <span class="eyebrow">Administración · Moderación</span>
   <h1>Cuidar lo que construimos juntos.</h1>
-  <p>Revisa las publicaciones. Modera con criterio y conserva cada conversación.</p>
+  <p>Revisa los aportes y registra cada decisión con un motivo.</p>
 </div>
-<div class="panel">
-  <div class="filter-row">
-    <div>
-      <label class="form-label" for="mod-search">Buscar contenido o autor</label
-      ><input
-        id="mod-search"
-        class="form-control"
-        type="search"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        maxlength="150"
-        placeholder="Busca una publicación…"
-      />
-    </div>
-    <div>
-      <label class="form-label" for="mod-type">Tipo de recurso</label
-      ><select
-        id="mod-type"
-        class="form-select"
-        [ngModel]="type()"
-        (ngModelChange)="type.set($event)"
-      >
-        <option value="">Todos los recursos</option>
-        <option value="TEMA">Temas</option>
-        <option value="COMENTARIO">Comentarios</option>
-      </select>
-    </div>
-    <div>
-      <label class="form-label" for="mod-status">Visibilidad</label
-      ><select
-        id="mod-status"
-        class="form-select"
-        [ngModel]="status()"
-        (ngModelChange)="status.set($event)"
-      >
-        <option value="">Todos los estados</option>
-        <option value="visible">Visibles</option>
-        <option value="hidden">Ocultos</option>
-      </select>
-    </div>
-  </div>
-  <p class="small-note">
-    Banear conserva el contenido. Restaurar un tema mantiene los baneos individuales de sus
-    comentarios.
-  </p>
-  @for (row of rows(); track row.type + row.id) {
-    <article class="moderation-card">
-      <div class="topic-meta mb-2">
-        <span class="tag">{{ row.type === 'TEMA' ? 'Tema' : 'Comentario' }} #{{ row.id }}</span
-        ><span class="status-pill" [class.hidden]="row.banned || row.parentHidden">{{
-          row.banned ? '⊘ Baneado' : row.parentHidden ? '⊘ Oculto por tema baneado' : '✓ Visible'
-        }}</span
-        ><span>{{ engine.authorName(row.authorId) }}</span>
-      </div>
-      <h3>{{ row.title }}</h3>
-      <p class="comment-content">{{ row.content }}</p>
-      @if (decision(row); as d) {
-        <p class="small-note">
-          Última decisión: {{ d.reason }} · {{ engine.authorName(d.adminId) }} ·
-          {{ d.date | date: 'dd/MM/yyyy HH:mm' }}
-        </p>
-      }
-      @if (selected()?.type === row.type && selected()?.id === row.id) {
-        <form [formGroup]="form" (ngSubmit)="submit()" class="mt-3" novalidate>
-          <label for="moderation-reason" class="form-label"
-            >Motivo de {{ row.banned ? 'restauración' : 'baneo' }}</label
-          ><textarea
-            id="moderation-reason"
+@if (account.currentUser()?.role === 'ADMINISTRADOR') {
+  <section class="panel mb-4" aria-labelledby="moderation-form-heading">
+    <h2 id="moderation-form-heading">Registrar una decisión</h2>
+    <p class="small-note">
+      Selecciona un aporte visible o una decisión anterior, o indica su tipo e ID. Banear conserva
+      el contenido. Restaurar un tema mantiene los baneos independientes de sus comentarios.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="row g-3">
+        <div class="col-md-4 field-group">
+          <label for="moderation-type" class="form-label">Tipo de recurso</label
+          ><select id="moderation-type" class="form-select" formControlName="type">
+            <option value="TEMA">Tema</option>
+            <option value="COMENTARIO">Comentario</option>
+          </select>
+        </div>
+        <div class="col-md-4 field-group">
+          <label for="moderation-id" class="form-label">ID del recurso</label
+          ><input
+            id="moderation-id"
             class="form-control"
-            rows="3"
-            formControlName="reason"
+            type="number"
+            formControlName="resourceId"
+            min="1"
+            step="1"
             required
-            maxlength="500"
-            placeholder="Explica brevemente la decisión"
-          ></textarea
-          ><app-field-errors [control]="form.controls.reason" />
-          <div class="actions mt-3">
-            <button type="submit" class="btn btn-primary btn-sm" [disabled]="store.busy()">
-              Confirmar {{ row.banned ? 'restauración' : 'baneo' }}</button
-            ><button class="btn btn-light btn-sm" type="button" (click)="selected.set(null)">
-              Cancelar
+          /><app-field-errors [control]="form.controls.resourceId" />
+        </div>
+        <div class="col-md-4 field-group">
+          <label for="moderation-action" class="form-label">Decisión</label
+          ><select id="moderation-action" class="form-select" formControlName="banned">
+            <option [ngValue]="true">Banear</option>
+            <option [ngValue]="false">Restaurar</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-group">
+        <label for="moderation-reason" class="form-label">Motivo de la decisión</label
+        ><textarea
+          id="moderation-reason"
+          class="form-control"
+          rows="3"
+          formControlName="reason"
+          required
+          maxlength="500"
+          placeholder="Explica brevemente la decisión"
+        ></textarea
+        ><app-field-errors [control]="form.controls.reason" />
+      </div>
+      <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+        {{
+          store.busy()
+            ? 'Guardando…'
+            : form.controls.banned.value
+              ? 'Confirmar baneo'
+              : 'Confirmar restauración'
+        }}
+      </button>
+    </form>
+  </section>
+  <section class="panel mb-4">
+    <div class="filter-row">
+      <div>
+        <label class="form-label" for="mod-search">Buscar texto o ID</label
+        ><input
+          id="mod-search"
+          class="form-control"
+          type="search"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+          maxlength="150"
+          placeholder="Buscar un aporte o motivo…"
+        />
+      </div>
+      <div>
+        <label class="form-label" for="mod-type">Tipo de decisión</label
+        ><select
+          id="mod-type"
+          class="form-select"
+          [ngModel]="type()"
+          (ngModelChange)="type.set($event); reload()"
+        >
+          <option value="">Todos</option>
+          <option value="TEMA">Temas</option>
+          <option value="COMENTARIO">Comentarios</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label" for="mod-status">Estado propio</label
+        ><select
+          id="mod-status"
+          class="form-select"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event); reload()"
+        >
+          <option value="">Todos</option>
+          <option value="banned">Baneado</option>
+          <option value="restored">Sin baneo propio</option>
+        </select>
+      </div>
+    </div>
+    @if (moderation.loading()) {
+      <p role="status">Cargando moderación…</p>
+    } @else if (moderation.error(); as error) {
+      <div class="notice error" role="alert">
+        <p>{{ error }}</p>
+        <button class="btn btn-light" (click)="reload()">Reintentar carga</button>
+      </div>
+    } @else {
+      <h2>Últimas decisiones</h2>
+      <p class="small-note">
+        Cada fila representa el estado propio más reciente. Un comentario sin baneo propio puede
+        seguir oculto si su tema está baneado.
+      </p>
+      @for (decision of decisionRows(); track decision.id) {
+        <article class="moderation-card">
+          <div class="topic-meta">
+            <span class="tag"
+              >{{ decision.type === 'TEMA' ? 'Tema' : 'Comentario' }} #{{
+                decision.resourceId
+              }}</span
+            ><span class="status-pill" [class.hidden]="decision.banned">{{
+              decision.banned ? 'Baneado' : 'Sin baneo propio'
+            }}</span>
+          </div>
+          <p class="comment-content">{{ decision.reason }}</p>
+          <p class="small-note">
+            Administrador #{{ decision.adminId }} · {{ decision.date | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+          <button
+            class="btn btn-outline-primary btn-sm"
+            data-action="select-decision"
+            (click)="selectDecision(decision)"
+            [disabled]="store.busy()"
+          >
+            {{ decision.banned ? 'Seleccionar para restaurar' : 'Seleccionar para banear' }}
+          </button>
+        </article>
+      } @empty {
+        <p>No hay decisiones con estos filtros.</p>
+      }
+      <h2 class="mt-4">Revisar aportes visibles</h2>
+      @for (topic of rows(); track topic.id) {
+        <article class="moderation-card">
+          <span class="tag">Tema #{{ topic.id }} · Miembro #{{ topic.authorId }}</span>
+          <h3>{{ topic.title }}</h3>
+          <p class="comment-content">{{ topic.content }}</p>
+          <div class="actions">
+            <button
+              class="btn btn-light btn-sm"
+              (click)="reviewTopic(topic.id)"
+              [disabled]="store.busy()"
+            >
+              Ver comentarios</button
+            ><button
+              class="btn btn-outline-primary btn-sm"
+              (click)="select('TEMA', topic.id, true)"
+              [disabled]="store.busy()"
+            >
+              Seleccionar para banear
             </button>
           </div>
-        </form>
-      } @else {
-        <button class="btn btn-outline-primary btn-sm" (click)="select(row)">
-          {{ row.banned ? 'Restaurar recurso' : 'Banear recurso' }}
-        </button>
+        </article>
+      } @empty {
+        <p>No hay temas visibles con este texto.</p>
       }
-    </article>
-  } @empty {
-    <div class="empty-state">
-      <h3>No hay recursos con estos filtros</h3>
-      <p>Prueba con otro texto, tipo o estado.</p>
-    </div>
-  }
-</div>
+      @if (moderation.selectedTopicId(); as topicId) {
+        <h3 class="mt-4">Comentarios del tema #{{ topicId }}</h3>
+        @if (moderation.loadingComments()) {
+          <p role="status">Cargando comentarios…</p>
+        } @else if (moderation.commentError(); as error) {
+          <p class="notice error" role="alert">{{ error }}</p>
+          <button class="btn btn-light" (click)="reviewTopic(topicId)">
+            Reintentar comentarios
+          </button>
+        } @else {
+          @for (comment of moderation.comments(); track comment.id) {
+            <article class="moderation-card">
+              <span class="tag"
+                >Comentario #{{ comment.id }} · Miembro #{{ comment.authorId }}</span
+              >
+              <p class="comment-content">{{ comment.content }}</p>
+              <button
+                class="btn btn-outline-primary btn-sm"
+                (click)="select('COMENTARIO', comment.id, true)"
+                [disabled]="store.busy()"
+              >
+                Seleccionar para banear
+              </button>
+            </article>
+          } @empty {
+            <p>No hay comentarios visibles en este tema.</p>
+          }
+        }
+      }
+    }
+  </section>
+}

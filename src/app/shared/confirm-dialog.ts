@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   ElementRef,
   Injectable,
   ViewChild,
@@ -15,11 +16,13 @@ export class Confirmation {
     resolve: (ok: boolean) => void;
   } | null>(null);
   ask(title: string, message: string): Promise<boolean> {
+    if (this.request()) return Promise.resolve(false);
     return new Promise((resolve) => this.request.set({ title, message, resolve }));
   }
   answer(ok: boolean) {
-    this.request()?.resolve(ok);
+    const request = this.request();
     this.request.set(null);
+    request?.resolve(ok);
   }
 }
 @Component({
@@ -30,11 +33,25 @@ export class Confirmation {
 })
 export class ConfirmDialog {
   confirm = inject(Confirmation);
+  private destroy = inject(DestroyRef);
   @ViewChild('dialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   constructor() {
     effect(() => {
       const request = this.confirm.request();
-      if (request) queueMicrotask(() => this.dialog.nativeElement.showModal());
+      if (request)
+        queueMicrotask(() => {
+          if (
+            !this.destroy.destroyed &&
+            this.confirm.request() === request &&
+            !this.dialog.nativeElement.open
+          )
+            this.dialog.nativeElement.showModal();
+        });
+      else if (this.dialog?.nativeElement.open) this.dialog.nativeElement.close();
+    });
+    this.destroy.onDestroy(() => {
+      if (this.dialog?.nativeElement.open) this.dialog.nativeElement.close();
+      this.confirm.answer(false);
     });
   }
   cancel(event: Event) {
@@ -42,7 +59,7 @@ export class ConfirmDialog {
     this.answer(false);
   }
   answer(ok: boolean) {
-    this.dialog.nativeElement.close();
+    if (this.dialog.nativeElement.open) this.dialog.nativeElement.close();
     this.confirm.answer(ok);
   }
 }

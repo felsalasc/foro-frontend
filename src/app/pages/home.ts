@@ -1,32 +1,38 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ForumStore } from '../core/forum-store';
+import { AccountStore } from '../core/account-store';
+import { ContentStore } from '../core/content-store';
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FormsModule, DatePipe],
   templateUrl: './home.html',
 })
 export class Home {
-  store = inject(ForumStore);
+  account = inject(AccountStore);
+  content = inject(ContentStore);
   query = signal('');
   categoryId = signal(0);
-  topics = computed(() => {
-    this.store.revision();
-    return this.store.engine.search(this.query(), this.categoryId());
-  });
-  get engine() {
-    return this.store.engine;
+  constructor() {
+    effect(() => {
+      const user = this.account.currentUser();
+      if (user)
+        untracked(() => {
+          void this.search();
+        });
+    });
   }
-  categoryCount(id: number) {
-    return this.engine.search('', id).length;
+  search(): Promise<void> {
+    return this.content.loadFeed(this.query(), this.categoryId());
   }
-  initials(name: string) {
-    return name
-      .split(' ')
-      .map((w) => w[0])
-      .slice(0, 2)
-      .join('');
+  selectCategory(id: number): void {
+    this.categoryId.set(id);
+    void this.search();
+  }
+  clear(): void {
+    this.query.set('');
+    this.categoryId.set(0);
+    void this.search();
   }
 }

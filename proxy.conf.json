@@ -1,0 +1,11 @@
+{
+  "/api/auth/**": { "target": "http://127.0.0.1:8081", "changeOrigin": true },
+  "/api/usuarios": { "target": "http://127.0.0.1:8081", "changeOrigin": true },
+  "/api/usuarios/**": { "target": "http://127.0.0.1:8081", "changeOrigin": true },
+  "/api/categorias": { "target": "http://127.0.0.1:8082", "changeOrigin": true },
+  "/api/categorias/**": { "target": "http://127.0.0.1:8082", "changeOrigin": true },
+  "/api/temas": { "target": "http://127.0.0.1:8082", "changeOrigin": true },
+  "/api/temas/**": { "target": "http://127.0.0.1:8082", "changeOrigin": true },
+  "/api/comentarios/**": { "target": "http://127.0.0.1:8082", "changeOrigin": true },
+  "/api/moderacion/**": { "target": "http://127.0.0.1:8083", "changeOrigin": true }
+}

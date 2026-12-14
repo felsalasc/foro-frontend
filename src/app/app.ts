@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ForumStore } from './core/forum-store';
+import { AccountStore } from './core/account-store';
 import { ConfirmDialog } from './shared/confirm-dialog';
 
 @Component({
@@ -12,9 +13,14 @@ import { ConfirmDialog } from './shared/confirm-dialog';
 })
 export class App {
   store = inject(ForumStore);
+  account = inject(AccountStore);
   router = inject(Router);
   menu = signal(false);
   constructor() {
+    effect(() => {
+      const error = this.account.sessionError();
+      if (error) this.store.fail(new Error(error));
+    });
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (event instanceof NavigationEnd) {
         this.menu.set(false);
@@ -26,12 +32,7 @@ export class App {
     });
   }
   async logout() {
-    if (
-      await this.store.perform(
-        () => this.store.engine.logout(),
-        'Cerraste tu sesión. Hasta pronto.',
-      )
-    )
+    if (await this.store.perform(() => this.account.logout(), 'Cerraste tu sesión. Hasta pronto.'))
       await this.router.navigateByUrl('/');
   }
 }

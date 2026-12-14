@@ -10,6 +10,7 @@ export class FieldErrors {
   @Input() id = '';
   message() {
     const e = this.control?.errors;
+    if (e?.['server']) return String(e['server']);
     if (e?.['required']) return 'Este campo es obligatorio.';
     if (e?.['email']) return 'Ingresa un correo válido, por ejemplo nombre@dominio.cl.';
     if (e?.['password']) return 'Cumple todas las reglas de contraseña indicadas abajo.';

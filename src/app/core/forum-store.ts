@@ -1,47 +1,36 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Injectable, computed, signal } from '@angular/core';
 import { ForumEngine } from './forum-engine';
+import { StoragePort } from './models';
+
+function memoryStorage(): StoragePort {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+    removeItem: (key) => {
+      data.delete(key);
+    },
+  };
+}
 
 @Injectable({ providedIn: 'root' })
 export class ForumStore {
-  private router = inject(Router);
   engine!: ForumEngine;
   readonly revision = signal(0);
   readonly ready = signal(false);
   readonly busy = signal(false);
   readonly notice = signal<{ text: string; error: boolean } | null>(null);
+  readonly writesAvailable = signal(false).asReadonly();
+  // Identidad exclusivamente de la demostracion. Nunca recibe una cuenta de la API.
   readonly currentUser = computed(() => {
     this.revision();
     return this.engine?.currentUser ?? null;
   });
-  constructor() {
-    const listener = (event: StorageEvent) => {
-      if (!this.engine || (event.key !== 'nexo.forum.v1' && event.key !== null)) return;
-      try {
-        this.engine.refresh();
-        this.revision.update((n) => n + 1);
-        const user = this.engine.currentUser;
-        const protectedRoute =
-          /^\/(perfil|publicar|moderacion|usuarios)(\/|\?|$)/.test(this.router.url) ||
-          /^\/temas\/[^/]+\/editar(\/|\?|$)/.test(this.router.url);
-        if (
-          (!user && protectedRoute) ||
-          (user?.role !== 'ADMINISTRADOR' &&
-            /^\/(moderacion|usuarios)(\/|\?|$)/.test(this.router.url))
-        ) {
-          void this.router.navigateByUrl('/');
-        }
-      } catch (error) {
-        this.ready.set(false);
-        this.fail(error);
-      }
-    };
-    window.addEventListener('storage', listener);
-    inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', listener));
-  }
   async init() {
     try {
-      this.engine = await ForumEngine.create(localStorage, sessionStorage);
+      this.engine = await ForumEngine.create(memoryStorage(), memoryStorage());
       this.ready.set(true);
       this.revision.update((n) => n + 1);
     } catch (error) {
@@ -70,8 +59,5 @@ export class ForumStore {
       this.revision.update((n) => n + 1);
       this.busy.set(false);
     }
-  }
-  logout() {
-    void this.perform(() => this.engine.logout(), 'Cerraste tu sesión. Hasta pronto.');
   }
 }

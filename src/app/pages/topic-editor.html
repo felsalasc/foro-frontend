@@ -4,52 +4,61 @@
   <h1>{{ id ? 'Una idea puede seguir creciendo.' : '¿De qué conversamos hoy?' }}</h1>
   <p>Una buena pregunta puede ser el inicio de algo grande.</p>
 </div>
-@if (allowed) {
+@if (content.loadingDetail()) {
+  <p role="status">Cargando conversación…</p>
+} @else if (content.detailError(); as error) {
+  <div class="notice error" role="alert">
+    <p>{{ error }}</p>
+    <button class="btn btn-light" (click)="reload()">Reintentar</button>
+  </div>
+} @else if (allowed) {
   <div class="row g-4">
     <section class="col-lg-8">
       <form class="panel" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="field-group">
-          <label for="topic-title" class="form-label">Título de la conversación</label
-          ><input
-            id="topic-title"
-            class="form-control"
-            formControlName="title"
-            minlength="5"
-            maxlength="150"
-            required
-            placeholder="Una pregunta clara invita a participar"
-          /><app-field-errors [control]="form.controls.title" />
-        </div>
-        <div class="field-group">
-          <label for="topic-category" class="form-label">Categoría</label
-          ><select id="topic-category" class="form-select" formControlName="categoryId" required>
-            <option [ngValue]="0" disabled>Elige dónde compartir tu idea</option>
-            @for (c of store.engine.state.categories; track c.id) {
-              <option [ngValue]="c.id">{{ c.name }}</option>
-            }</select
-          ><app-field-errors [control]="form.controls.categoryId" />
-        </div>
-        <div class="field-group">
-          <label for="topic-content" class="form-label">Cuéntanos un poco más</label
-          ><textarea
-            id="topic-content"
-            class="form-control"
-            rows="9"
-            formControlName="content"
-            minlength="10"
-            maxlength="10000"
-            required
-            placeholder="Comparte el contexto, tu experiencia o lo que te gustaría descubrir…"
-          ></textarea
-          ><app-field-errors [control]="form.controls.content" />
-          <p class="char-count">{{ form.controls.content.value.length }} / 10000</p>
-        </div>
-        <div class="actions">
-          <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
-            {{
-              store.busy() ? 'Guardando…' : id ? 'Guardar cambios' : 'Publicar conversación'
-            }}</button><a class="btn btn-light" routerLink="/">Cancelar</a>
-        </div>
+        <fieldset [disabled]="store.busy()">
+          <div class="field-group">
+            <label for="topic-title" class="form-label">Título de la conversación</label
+            ><input
+              id="topic-title"
+              class="form-control"
+              formControlName="title"
+              minlength="1"
+              maxlength="200"
+              required
+              placeholder="Una pregunta clara invita a participar"
+            /><app-field-errors [control]="form.controls.title" />
+          </div>
+          <div class="field-group">
+            <label for="topic-category" class="form-label">Categoría</label
+            ><select id="topic-category" class="form-select" formControlName="categoryId" required>
+              <option [ngValue]="0" disabled>Elige dónde compartir tu idea</option>
+              @for (c of content.categories(); track c.id) {
+                <option [ngValue]="c.id">{{ c.name }}</option>
+              }</select
+            ><app-field-errors [control]="form.controls.categoryId" />
+          </div>
+          <div class="field-group">
+            <label for="topic-content" class="form-label">Cuéntanos un poco más</label
+            ><textarea
+              id="topic-content"
+              class="form-control"
+              rows="9"
+              formControlName="content"
+              minlength="1"
+              maxlength="10000"
+              required
+              placeholder="Comparte el contexto, tu experiencia o lo que te gustaría descubrir…"
+            ></textarea
+            ><app-field-errors [control]="form.controls.content" />
+            <p class="char-count">{{ form.controls.content.value.length }} / 10000</p>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+              {{
+                store.busy() ? 'Guardando…' : id ? 'Guardar cambios' : 'Publicar conversación'
+              }}</button><a class="btn btn-light" routerLink="/">Cancelar</a>
+          </div>
+        </fieldset>
       </form>
     </section>
     <aside class="col-lg-4">

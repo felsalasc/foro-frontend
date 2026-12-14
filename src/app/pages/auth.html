@@ -12,18 +12,18 @@
     <p class="text-muted mb-4">
       {{
         mode === 'register'
-          ? 'Crea tu cuenta y comparte tu primera idea.'
+          ? 'Crea tu cuenta para ser parte de la comunidad.'
           : mode === 'recover'
             ? 'Ingresa el correo asociado a tu cuenta.'
-            : 'Entra para participar y seguir compartiendo ideas.'
+            : 'Entra para acceder a tu cuenta y actualizar tu perfil.'
       }}
     </p>
     @if (sent()) {
       <div class="notice success" role="status">
-        Solicitud recibida. En una versión conectada, si existe una cuenta recibirías instrucciones
-        por correo.
+        Solicitud recibida. Si existe una cuenta activa, se generarán instrucciones de recuperación.
+        Revisa el canal de entrega configurado. El enlace dura 15 minutos y solo puede usarse una
+        vez.
       </div>
-      <p class="small-note">Este prototipo no envía emails ni cambia contraseñas.</p>
       <a class="btn btn-primary" routerLink="/login">Volver al inicio de sesión</a>
     } @else {
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -36,7 +36,7 @@
               formControlName="name"
               autocomplete="name"
               required
-              minlength="2"
+              minlength="1"
               maxlength="100"
               placeholder="Cómo te llamas"
             /><app-field-errors [control]="form.controls.name" />
@@ -66,7 +66,7 @@
               [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'"
               required
               [attr.minlength]="mode === 'register' ? 8 : null"
-              maxlength="64"
+              [attr.maxlength]="mode === 'register' ? 64 : 256"
             /><app-field-errors [control]="form.controls.password" />
             @if (mode === 'register') {
               <app-password-rules [value]="form.controls.password.value" />
@@ -107,25 +107,10 @@
           <a routerLink="/recuperar">Olvidé mi contraseña</a
           ><a routerLink="/registro">Crear una cuenta</a>
         </div>
-        <details class="auth-note">
-          <summary>Cuentas para explorar la demostración</summary>
-          <p class="mt-2 mb-1">
-            Administrador: <strong>admin@nexo.test</strong><br />Contraseña:
-            <code>Arcilla2026!</code>
-          </p>
-          <p class="mb-0">
-            Usuario: <strong>usuario@nexo.test</strong><br />Contraseña: <code>Comunidad2026!</code>
-          </p>
-        </details>
       }
       @if (mode === 'register') {
         <p class="text-center small-note mt-3 mb-0">
           ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
-        </p>
-      }
-      @if (mode === 'recover') {
-        <p class="small-note mt-3 mb-0">
-          Demostración local: no se envían correos ni se restablecen contraseñas.
         </p>
       }
     }

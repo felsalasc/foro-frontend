@@ -3,116 +3,159 @@
   <h1>Las personas hacen la comunidad.</h1>
   <p>Gestiona cuentas y privilegios, cuidando el acceso al foro.</p>
 </div>
-<div class="row g-4">
-  <section [class]="showForm() ? 'col-lg-7' : 'col-12'">
-    <div class="panel">
-      <div class="section-heading">
-        <h2>Miembros de Nexo</h2>
-        <button class="btn btn-primary btn-sm" (click)="edit()">＋ Crear usuario</button>
-      </div>
-      <label for="user-search" class="visually-hidden">Buscar usuarios por nombre o correo</label
-      ><input
-        id="user-search"
-        class="form-control mb-3"
-        type="search"
-        placeholder="Buscar por nombre o correo…"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-        maxlength="150"
-      />
-      @for (user of rows(); track user.id) {
-        <article class="user-row">
-          <span class="avatar" aria-hidden="true">{{ user.name.slice(0, 2).toUpperCase() }}</span>
-          <div class="user-details">
-            <strong>{{ user.name }}</strong><small>{{ user.email }}</small
-            ><span class="badge-role">{{
-              user.role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'
-            }}</span>
-            <span class="status-pill" [class.hidden]="!user.active">{{
-              user.active ? '✓ Activo' : '⊘ Inactivo'
-            }}</span>
-          </div>
-          <div class="actions">
-            <button class="btn btn-light btn-sm" (click)="edit(user.id)">Editar</button>
-            @if (user.active) {
-              <button
-                class="btn btn-light btn-sm"
-                (click)="deactivate(user.id)"
-                [disabled]="store.busy()"
-              >
-                Desactivar
-              </button>
-            }
-          </div>
-        </article>
-      } @empty {
-        <div class="empty-state">
-          <h3>No encontramos ese usuario</h3>
-          <p>Prueba con otro nombre o correo.</p>
-        </div>
-      }
-    </div>
-  </section>
-  @if (showForm()) {
-    <section class="col-lg-5">
-      <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <h2 class="mb-4">{{ editing() ? 'Editar usuario' : 'Nuevo miembro' }}</h2>
-        <div class="field-group">
-          <label for="user-name" class="form-label">Nombre</label
-          ><input
-            id="user-name"
-            class="form-control"
-            formControlName="name"
-            required
-            minlength="2"
-            maxlength="100"
-            autocomplete="off"
-          /><app-field-errors [control]="form.controls.name" />
-        </div>
-        <div class="field-group">
-          <label for="user-email" class="form-label">Correo electrónico</label
-          ><input
-            id="user-email"
-            class="form-control"
-            type="email"
-            formControlName="email"
-            required
-            maxlength="254"
-            autocomplete="off"
-          /><app-field-errors [control]="form.controls.email" />
-        </div>
-        <div class="field-group">
-          <label for="user-role" class="form-label">Rol</label
-          ><select id="user-role" class="form-select" formControlName="role" required>
-            <option value="USUARIO">Usuario</option>
-            <option value="ADMINISTRADOR">Administrador</option></select
-          ><app-field-errors [control]="form.controls.role" />
-        </div>
-        @if (!editing()) {
-          <div class="field-group">
-            <label for="user-password" class="form-label">Contraseña inicial</label
-            ><input
-              id="user-password"
-              class="form-control"
-              type="password"
-              formControlName="password"
-              required
-              minlength="8"
-              maxlength="64"
-              autocomplete="new-password"
-            /><app-field-errors [control]="form.controls.password" /><app-password-rules
-              [value]="form.controls.password.value"
-            />
-          </div>
-        }
-        <div class="actions">
-          <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
-            Guardar usuario</button
-          ><button class="btn btn-light" type="button" (click)="showForm.set(false)">
-            Cancelar
+@if (account.currentUser()?.role === 'ADMINISTRADOR') {
+  @if (admin.warning(); as warning) {
+    <p class="notice" role="status">{{ warning }}</p>
+  }
+  <div class="row g-4">
+    <section [class]="showForm() ? 'col-lg-7' : 'col-12'">
+      <div class="panel">
+        <div class="section-heading">
+          <h2>Cuentas activas</h2>
+          <button class="btn btn-primary btn-sm" (click)="edit()" [disabled]="store.busy()">
+            ＋ Crear usuario
           </button>
         </div>
-      </form>
+        <label for="user-search" class="visually-hidden">Buscar usuarios por nombre o correo</label>
+        <input
+          id="user-search"
+          class="form-control mb-3"
+          type="search"
+          placeholder="Buscar por nombre o correo…"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+          maxlength="150"
+        />
+        @if (admin.loading()) {
+          <p role="status">Cargando cuentas…</p>
+        } @else if (admin.error(); as error) {
+          <div class="notice error" role="alert">
+            <p>{{ error }}</p>
+            <button class="btn btn-light" (click)="admin.load()">Reintentar</button>
+          </div>
+        } @else {
+          @for (user of rows(); track user.id) {
+            <article class="user-row">
+              <span class="avatar" aria-hidden="true">{{
+                user.name.slice(0, 2).toUpperCase()
+              }}</span>
+              <div class="user-details">
+                <strong>{{ user.name }}</strong><small>{{ user.email }}</small
+                ><span class="badge-role">{{
+                  user.role === 'ADMINISTRADOR' ? 'Administrador' : 'Usuario'
+                }}</span>
+              </div>
+              <div class="actions">
+                <button
+                  class="btn btn-light btn-sm"
+                  (click)="edit(user.id)"
+                  [disabled]="store.busy()"
+                >
+                  Editar</button
+                ><button
+                  class="btn btn-light btn-sm"
+                  (click)="deactivate(user.id)"
+                  [disabled]="store.busy()"
+                >
+                  Desactivar
+                </button>
+              </div>
+            </article>
+          } @empty {
+            <div class="empty-state">
+              <h3>No encontramos ese usuario</h3>
+              <p>Prueba con otro nombre o correo.</p>
+            </div>
+          }
+        }
+      </div>
     </section>
-  }
-</div>
+    @if (showForm()) {
+      <section class="col-lg-5">
+        <form class="panel" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <h2 class="mb-4">{{ editing() ? 'Editar datos' : 'Nuevo miembro' }}</h2>
+          <div class="field-group">
+            <label for="user-name" class="form-label">Nombre</label
+            ><input
+              id="user-name"
+              class="form-control"
+              formControlName="name"
+              required
+              minlength="1"
+              maxlength="100"
+              autocomplete="off"
+            /><app-field-errors [control]="form.controls.name" />
+          </div>
+          <div class="field-group">
+            <label for="user-email" class="form-label">Correo electrónico</label
+            ><input
+              id="user-email"
+              class="form-control"
+              type="email"
+              formControlName="email"
+              required
+              maxlength="254"
+              autocomplete="off"
+            /><app-field-errors [control]="form.controls.email" />
+          </div>
+          @if (!editing()) {
+            <p class="small-note">
+              La cuenta se creará con rol Usuario. Después puedes cambiar sus permisos.
+            </p>
+            <div class="field-group">
+              <label for="user-password" class="form-label">Contraseña inicial</label
+              ><input
+                id="user-password"
+                class="form-control"
+                type="password"
+                formControlName="password"
+                required
+                minlength="8"
+                maxlength="64"
+                autocomplete="new-password"
+              /><app-field-errors [control]="form.controls.password" /><app-password-rules
+                [value]="form.controls.password.value"
+              />
+            </div>
+          }
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" [disabled]="store.busy()">
+              {{ editing() ? 'Guardar datos' : 'Crear usuario' }}</button><button
+              class="btn btn-light"
+              type="button"
+              (click)="close()"
+              [disabled]="store.busy()"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+        @if (editing()) {
+          <form
+            id="role-form"
+            class="panel mt-4"
+            [formGroup]="roleForm"
+            (ngSubmit)="saveRole()"
+            novalidate
+          >
+            <h3>Permisos de la cuenta</h3>
+            <p class="small-note">
+              El cambio de rol se confirma y guarda por separado. El último administrador activo
+              está protegido.
+            </p>
+            <div class="field-group">
+              <label for="user-role" class="form-label">Rol</label
+              ><select id="user-role" class="form-select" formControlName="role" required>
+                <option value="USUARIO">Usuario</option>
+                <option value="ADMINISTRADOR">Administrador</option></select
+              ><app-field-errors [control]="roleForm.controls.role" />
+            </div>
+            <button class="btn btn-outline-primary" type="submit" [disabled]="store.busy()">
+              Cambiar rol
+            </button>
+          </form>
+        }
+      </section>
+    }
+  </div>
+}

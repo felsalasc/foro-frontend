@@ -9,6 +9,8 @@ import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { ForumStore } from './core/forum-store';
+import { AccountStore } from './core/account-store';
+import { provideHttpClient } from '@angular/common/http';
 
 import { routes } from './app.routes';
 
@@ -17,7 +19,10 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     { provide: LOCALE_ID, useValue: 'es' },
-    provideAppInitializer(() => inject(ForumStore).init()),
+    provideHttpClient(),
+    provideAppInitializer(() =>
+      Promise.all([inject(ForumStore).init(), inject(AccountStore).init()]),
+    ),
     provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'enabled' })),
   ],
 };

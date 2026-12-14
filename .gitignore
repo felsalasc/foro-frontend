@@ -34,6 +34,7 @@ yarn-error.log
 .sass-cache/
 /connect.lock
 /coverage
+/.scannerwork
 /libpeerconnection.log
 testem.log
 /typings
@@ -76,3 +77,8 @@ application-credentials.*
 
 # Configuracion personal del editor y conectores
 .vscode/
+
+# Herramientas y material privado de comprobacion
+.tools/
+*.credential.xml
+*.eml

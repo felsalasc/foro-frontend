@@ -1,168 +1,267 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../app.routes';
 import { ForumStore } from '../core/forum-store';
-import { ForumEngine } from '../core/forum-engine';
+import { AccountStore } from '../core/account-store';
 import { Auth } from './auth';
 import { Home } from './home';
-import { TopicEditor } from './topic-editor';
-import { TopicPage } from './topic';
 import { Profile } from './profile';
-import { Moderation } from './moderation';
-import { Users } from './users';
 import { App } from '../app';
 
-describe('Recorrido Angular con rutas y formularios reales', () => {
+const dto = { id: 1, nombre: 'Persona API', correo: 'api@example.test', rol: 'USUARIO' };
+const loginResponse = {
+  accessToken: 'opaque.api.token',
+  tokenType: 'Bearer',
+  expiresIn: 900,
+  usuario: dto,
+};
+
+describe('Recorrido Angular con cuenta API', () => {
   let store: ForumStore;
+  let account: AccountStore;
+  let http: HttpTestingController;
   let harness: RouterTestingHarness;
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes)],
+    });
     store = TestBed.inject(ForumStore);
-    await store.init();
+    account = TestBed.inject(AccountStore);
+    http = TestBed.inject(HttpTestingController);
+    await Promise.all([store.init(), account.init()]);
     harness = await RouterTestingHarness.create();
   });
-  const login = async (s: ForumStore, admin = false) => {
-    await s.perform(() =>
-      s.engine.login(
-        admin ? 'admin@nexo.test' : 'usuario@nexo.test',
-        admin ? 'Arcilla2026!' : 'Comunidad2026!',
-      ),
-    );
-  };
-  it('visitante recibe login y destino original al abrir una ruta protegida', async () => {
-    await harness.navigateByUrl('/publicar', Auth);
-    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fpublicar');
+  afterEach(() => {
+    http.verify();
+    TestBed.resetTestingModule();
+  });
+  async function login(admin = false) {
+    const pending = account.login(dto.correo, 'Clave2026!');
+    http
+      .expectOne('/api/auth/login')
+      .flush({ ...loginResponse, usuario: { ...dto, rol: admin ? 'ADMINISTRADOR' : 'USUARIO' } });
+    await pending;
+  }
+  async function profile() {
+    const pending = harness.navigateByUrl('/perfil', Profile);
+    await vi.waitFor(() => http.expectOne('/api/auth/me').flush(dto));
+    return pending;
+  }
+
+  it('visitante recibe login y destino original al abrir perfil', async () => {
+    await harness.navigateByUrl('/perfil', Auth);
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fperfil');
     expect(harness.routeNativeElement?.textContent).toContain('Qué bueno encontrarte');
+    http.expectNone(() => true);
   });
-  it('usuario no accede al panel administrativo por URL directa', async () => {
-    await login(store);
-    await harness.navigateByUrl('/usuarios', Home);
-    expect(TestBed.inject(Router).url).toBe('/');
-    expect(store.notice()?.error).toBe(true);
-  });
-  it('login válido regresa al destino solicitado', async () => {
-    const page = await harness.navigateByUrl('/login?returnUrl=%2Fpublicar', Auth);
-    page.form.patchValue({ email: 'usuario@nexo.test', password: 'Comunidad2026!' });
-    await page.submit();
-    harness.detectChanges();
-    expect(TestBed.inject(Router).url).toBe('/publicar');
-  });
-  it('registro muestra errores y no crea una cuenta inválida', async () => {
+
+  it('registro valida los campos antes de llamar al servidor', async () => {
     const page = await harness.navigateByUrl('/registro', Auth);
     page.form.patchValue({ name: 'A', email: 'ADMIN', password: 'debil', confirm: 'otra' });
     await page.submit();
     harness.detectChanges();
-    expect(store.engine.state.users).toHaveLength(3);
     expect(harness.routeNativeElement?.querySelectorAll('.field-error').length).toBeGreaterThan(2);
+    http.expectNone(() => true);
   });
-  it('publicación y comentario llegan al detalle con su autor', async () => {
-    await login(store);
-    const editor = await harness.navigateByUrl('/publicar', TopicEditor);
-    const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('#topic-title')!;
-    input.value = 'Una nueva conversación';
-    input.dispatchEvent(new Event('input'));
-    editor.form.patchValue({
-      content: 'Una experiencia para compartir con la comunidad.',
-      categoryId: 1,
-    });
-    await editor.submit();
-    harness.detectChanges();
-    expect(store.engine.state.topics.at(-1)?.title).toBe('Una nueva conversación');
-    const topicId = store.engine.state.topics.at(-1)!.id;
-    const detail = await harness.navigateByUrl(`/temas/${topicId}`, TopicPage);
-    detail.form.controls.content.setValue('Me gustaría aportar esta idea.');
-    await detail.comment();
-    harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('Me gustaría aportar esta idea.');
-    expect(harness.routeNativeElement?.textContent).toContain('Tomás Silva');
-  });
-  it('admin banea desde formulario y el detalle público oculta el recurso', async () => {
-    await login(store, true);
-    const page = await harness.navigateByUrl('/moderacion', Moderation);
-    const row = page.rows().find((r) => r.type === 'TEMA' && r.id === 1)!;
-    page.select(row);
-    page.form.controls.reason.setValue('Revisión por normas de comunidad');
-    await page.submit();
-    await harness.navigateByUrl('/temas/1', TopicPage);
-    expect(harness.routeNativeElement?.textContent).toContain(
-      'Esta conversación no está disponible',
-    );
-    expect(harness.routeNativeElement?.textContent).not.toContain('¿Qué herramienta');
-  });
-  it('recuperación valida correo y no altera credenciales', async () => {
-    const page = await harness.navigateByUrl('/recuperar', Auth);
-    const before = structuredClone(store.engine.state.users);
-    page.form.controls.email.setValue('ADMIN');
-    await page.submit();
-    expect(page.sent()).toBe(false);
-    page.form.controls.email.setValue('nadie@nexo.test');
-    await page.submit();
-    harness.detectChanges();
-    expect(harness.routeNativeElement?.textContent).toContain('no envía emails');
-    expect(store.engine.state.users).toEqual(before);
-  });
-  it('perfil modifica nombre y correo y conserva rol', async () => {
-    await login(store);
-    const page = await harness.navigateByUrl('/perfil', Profile);
-    page.form.setValue({ name: 'Persona de prueba', email: 'perfil@nexo.test' });
-    await page.save();
-    expect(store.currentUser()?.name).toBe('Persona de prueba');
-    expect(store.currentUser()?.role).toBe('USUARIO');
-  });
-  it('gestión de usuarios crea una cuenta y valida rol y contraseña', async () => {
-    await login(store, true);
-    const page = await harness.navigateByUrl('/usuarios', Users);
-    page.edit();
+
+  it('registro envia solo el contrato y abre login sin autenticar automaticamente', async () => {
+    const page = await harness.navigateByUrl('/registro', Auth);
     page.form.setValue({
-      name: 'Nueva persona',
-      email: 'nueva@nexo.test',
-      role: 'USUARIO',
-      password: 'NuevaClave1!',
+      name: 'Ana Perez',
+      email: 'ANA@example.test',
+      password: 'Clave2026!',
+      confirm: 'Clave2026!',
     });
-    await page.save();
-    expect(store.engine.state.users).toHaveLength(4);
-    expect(page.showForm()).toBe(false);
+    const pending = page.submit();
+    const request = http.expectOne('/api/auth/registro');
+    expect(request.request.body).toEqual({
+      nombre: 'Ana Perez',
+      correo: 'ana@example.test',
+      password: 'Clave2026!',
+    });
+    request.flush({ ...dto, nombre: 'Ana Perez' }, { status: 201, statusText: 'Created' });
+    await pending;
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(account.currentUser()).toBeNull();
   });
-  it('cabecera y navegación móvil cambian según rol y cierran sesión', async () => {
+
+  it('muestra el error de campo que devuelve el servidor', async () => {
+    const page = await harness.navigateByUrl('/registro', Auth);
+    page.form.setValue({
+      name: 'Ana Perez',
+      email: dto.correo,
+      password: 'Clave2026!',
+      confirm: 'Clave2026!',
+    });
+    const pending = page.submit();
+    http
+      .expectOne('/api/auth/registro')
+      .flush(
+        { detail: 'Revisa los campos', errors: { correo: 'Correo no permitido por el servidor' } },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await pending;
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain(
+      'Correo no permitido por el servidor',
+    );
+    expect(TestBed.inject(Router).url).toBe('/registro');
+  });
+
+  it('login abre perfil y verifica identidad con Bearer antes de mostrarlo', async () => {
+    const page = await harness.navigateByUrl('/login?returnUrl=%2Fperfil', Auth);
+    page.form.patchValue({ email: dto.correo, password: 'Clave2026!' });
+    const pending = page.submit();
+    http.expectOne('/api/auth/login').flush(loginResponse);
+    await vi.waitFor(() => {
+      const request = http.expectOne('/api/auth/me');
+      expect(request.request.headers.get('Authorization')).toBe('Bearer opaque.api.token');
+      request.flush(dto);
+    });
+    await pending;
+    harness.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/perfil');
+    expect(
+      harness.routeNativeElement?.querySelector<HTMLInputElement>('#profile-name')?.value,
+    ).toBe(dto.nombre);
+    expect(harness.routeNativeElement?.textContent).toContain('Cambiar contraseña');
+  });
+
+  it('un destino externo no se utiliza despues del login', async () => {
+    const page = await harness.navigateByUrl('/login?returnUrl=https%3A%2F%2Fexample.test', Auth);
+    page.form.patchValue({ email: dto.correo, password: 'Clave2026!' });
+    const pending = page.submit();
+    http.expectOne('/api/auth/login').flush(loginResponse);
+    await vi.waitFor(() => http.expectOne('/api/auth/me').flush(dto));
+    await pending;
+    expect(TestBed.inject(Router).url).toBe('/perfil');
+  });
+
+  it('login rechazado conserva el formulario y muestra error sin activar cuentas locales', async () => {
+    const page = await harness.navigateByUrl('/login', Auth);
+    page.form.patchValue({ email: 'admin@nexo.test', password: 'Arcilla2026!' });
+    const pending = page.submit();
+    http.expectOne('/api/auth/login').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await pending;
+    expect(TestBed.inject(Router).url).toBe('/login');
+    expect(account.currentUser()).toBeNull();
+    expect(store.notice()?.error).toBe(true);
+    expect(harness.routeNativeElement?.textContent).not.toContain('Cuentas para explorar');
+  });
+
+  it('perfil guarda mediante HTTP y actualiza nombre y correo tras confirmacion', async () => {
+    await login();
+    const page = await profile();
+    page.form.setValue({ name: 'Nombre guardado', email: 'nuevo@example.test' });
+    const pending = page.save();
+    expect(account.currentUser()?.name).toBe(dto.nombre);
+    const request = http.expectOne('/api/usuarios/1');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({
+      nombre: 'Nombre guardado',
+      correo: 'nuevo@example.test',
+    });
+    request.flush({ ...dto, nombre: 'Nombre guardado', correo: 'nuevo@example.test' });
+    await pending;
+    expect(account.currentUser()?.name).toBe('Nombre guardado');
+    expect(store.notice()).toMatchObject({ error: false });
+  });
+
+  it('perfil invalido no llama HTTP y un conflicto no cambia la identidad', async () => {
+    await login();
+    const page = await profile();
+    page.form.setValue({ name: '', email: 'mal' });
+    await page.save();
+    http.expectNone(() => true);
+    page.form.setValue({ name: 'Nombre rechazado', email: 'ocupado@example.test' });
+    const pending = page.save();
+    http
+      .expectOne('/api/usuarios/1')
+      .flush({ detail: 'El correo ya esta registrado' }, { status: 409, statusText: 'Conflict' });
+    await pending;
+    expect(account.currentUser()?.name).toBe(dto.nombre);
+    expect(store.notice()?.text).toContain('correo');
+  });
+
+  it('la comprobacion de perfil rechazada elimina sesion y vuelve a login', async () => {
+    await login();
+    const pending = harness.navigateByUrl('/perfil', Auth);
+    await vi.waitFor(() =>
+      http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' }),
+    );
+    await pending;
+    expect(TestBed.inject(Router).url).toBe('/login?returnUrl=%2Fperfil');
+    expect(account.currentUser()).toBeNull();
+  });
+
+  it('cabecera usa identidad API, permite navegar en movil y cierra la sesion', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Moderación');
-    await login(store, true);
+    await login();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Moderación');
+    expect(fixture.nativeElement.textContent).toContain('Persona · Mi perfil');
+    expect(fixture.nativeElement.textContent).not.toContain('Moderación');
     fixture.componentInstance.menu.set(true);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('#mobile-nav')).toBeTruthy();
     await fixture.componentInstance.logout();
     fixture.detectChanges();
-    expect(store.currentUser()).toBeNull();
+    expect(account.currentUser()).toBeNull();
+    expect(sessionStorage.getItem('nexo.api-session.v1')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Iniciar sesión');
   });
-  it('un cambio de otra pestaña no expulsa al visitante de su formulario', async () => {
-    const page = await harness.navigateByUrl('/registro', Auth);
-    page.form.controls.name.setValue('Persona escribiendo');
+
+  it.each(['/moderacion', '/usuarios'])(
+    'ruta administrativa rechaza un rol normal confirmado por servidor: %s',
+    async (url) => {
+      await login(false);
+      const pending = harness.navigateByUrl(url, Home);
+      await vi.waitFor(() => http.expectOne('/api/auth/me').flush(dto));
+      await vi.waitFor(() => http.expectOne('/api/categorias').flush([]));
+      http.expectOne('/api/temas').flush([]);
+      await pending;
+      expect(TestBed.inject(Router).url).toBe('/');
+      expect(store.notice()?.text).toContain('administrador');
+      expect(store.engine.currentUser).toBeNull();
+      http.expectNone(() => true);
+    },
+  );
+
+  it('portada ofrece crear cuenta sin anunciar escrituras anonimas', async () => {
+    await harness.navigateByUrl('/', Home);
+    expect(harness.routeNativeElement?.textContent).toContain('Crear mi cuenta');
+    expect(harness.routeNativeElement?.querySelector('a[href="/publicar"]')).toBeNull();
+  });
+
+  it('cambios del almacenamiento demo no alteran una cuenta API', async () => {
+    await login();
+    await profile();
+    localStorage.setItem('nexo.session.v1', '1');
     window.dispatchEvent(new StorageEvent('storage', { key: 'nexo.forum.v1' }));
     await harness.fixture.whenStable();
-    expect(TestBed.inject(Router).url).toBe('/registro');
-    expect(page.form.controls.name.value).toBe('Persona escribiendo');
+    expect(account.currentUser()?.role).toBe('USUARIO');
+    expect(TestBed.inject(Router).url).toBe('/perfil');
+    expect(store.engine.currentUser).toBeNull();
   });
-  it('un cambio de otra pestaña cierra el perfil de una cuenta desactivada', async () => {
-    await login(store);
-    await harness.navigateByUrl('/perfil', Profile);
-    const otherSession = {
-      getItem: (_key: string) => null,
-      setItem: (_key: string, _value: string) => {},
-      removeItem: (_key: string) => {},
-    };
-    const admin = await ForumEngine.create(localStorage, otherSession);
-    await admin.login('admin@nexo.test', 'Arcilla2026!');
-    admin.deactivateUser(2);
-    window.dispatchEvent(new StorageEvent('storage', { key: 'nexo.forum.v1' }));
-    await harness.fixture.whenStable();
-    expect(store.currentUser()).toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/');
+
+  it('recuperacion valida el correo y confirma la solicitud real sin autenticar', async () => {
+    const page = await harness.navigateByUrl('/recuperar', Auth);
+    page.form.controls.email.setValue('no-es-correo');
+    await page.submit();
+    expect(page.sent()).toBe(false);
+    page.form.controls.email.setValue(dto.correo);
+    const pending = page.submit();
+    http.expectOne('/api/auth/recuperacion').flush(null, { status: 202, statusText: 'Accepted' });
+    await pending;
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.textContent).toContain('Solicitud recibida');
+    expect(account.currentUser()).toBeNull();
+    http.expectNone(() => true);
   });
 });

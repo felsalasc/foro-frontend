@@ -9,6 +9,7 @@ export class PasswordRules {
   @Input() value = '';
   rules = [
     'Entre 8 y 64 caracteres',
+    'Hasta 72 bytes UTF-8',
     'Una mayúscula',
     'Una minúscula',
     'Un número',

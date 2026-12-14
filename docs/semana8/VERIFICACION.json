@@ -1,0 +1,110 @@
+{
+  "fecha": "2026-12-13",
+  "version": "semana8-2026-12-13-rc1",
+  "estado": "Candidata funcional; revision adaptable, paquete y video pendientes",
+  "frontend": {
+    "pruebas": 279,
+    "buildCorrecto": true,
+    "advertenciaKB": 1.13,
+    "archivos": 15,
+    "coberturaVitest": {
+      "lines": {
+        "total": 1414,
+        "covered": 1313,
+        "skipped": 0,
+        "pct": 92.85
+      },
+      "statements": {
+        "total": 1745,
+        "covered": 1586,
+        "skipped": 0,
+        "pct": 90.88
+      },
+      "functions": {
+        "total": 433,
+        "covered": 399,
+        "skipped": 0,
+        "pct": 92.14
+      },
+      "branches": {
+        "total": 1360,
+        "covered": 1175,
+        "skipped": 0,
+        "pct": 86.39
+      },
+      "branchesTrue": {
+        "total": 0,
+        "covered": 0,
+        "skipped": 0,
+        "pct": 100
+      }
+    },
+    "initialKB": 551.13
+  },
+  "backend": {
+    "basePruebas": "H2 y dobles",
+    "porcentajeSonarBackendNoMedido": true,
+    "total": 293,
+    "suites": [
+      {
+        "repo": "SEMANA 2/foro-usuarios",
+        "pruebas": 119,
+        "fallos": 0,
+        "errores": 0,
+        "omitidas": 0
+      },
+      {
+        "repo": "SEMANA 2/foro-contenido",
+        "pruebas": 148,
+        "fallos": 0,
+        "errores": 0,
+        "omitidas": 0
+      },
+      {
+        "repo": "SEMANA 5/foro-moderacion",
+        "pruebas": 26,
+        "fallos": 0,
+        "errores": 0,
+        "omitidas": 0
+      }
+    ]
+  },
+  "sonar": {
+    "coberturaGlobal": 89.9,
+    "analysisId": "9734002c-543c-4a86-88c1-5205a604d84d",
+    "fuentesCoincidenConMedicion": true,
+    "qualityGate": "OK",
+    "estado": "SUCCESS",
+    "lineas": 93.1,
+    "condiciones": 86.4
+  },
+  "integracion": {
+    "smtpInternet": false,
+    "controlesAPI": 58,
+    "interfaz": [
+      "Ingreso",
+      "Perfil",
+      "Validaciones",
+      "Publicacion y edicion de temas",
+      "Comentarios y edicion",
+      "Recarga y busqueda",
+      "Permisos y logout"
+    ],
+    "base": "Oracle Cloud con servicios Java y Angular locales",
+    "recuperacion": "Enlace 15 minutos y uso unico con buzon privado local",
+    "administracionPositiva": "Historica en 4c; regresiones actuales con fixtures y rechazos 401/403 reales"
+  },
+  "exclusiones": [
+    "Credenciales",
+    "Wallet",
+    "Claves JWT y tokens",
+    "Mensajes de recuperacion",
+    "Herramientas privadas y logs"
+  ],
+  "pendientes": [
+    "Responsive 360/768/1440",
+    "Paquete completo",
+    "Video Kaltura maximo 10 minutos"
+  ],
+  "fechaEvidenciaOracle": "2026-12-13"
+}
